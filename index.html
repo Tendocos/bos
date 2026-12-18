@@ -1458,7 +1458,7 @@ function unitPanel(k){const u=UNITS[k];
    <div class="brs-r"><div class="brs-stamp">CLASSIFIÉ</div><h3>Consignes de l'agent</h3><ul><li>Ne jamais révéler sa couverture.</li><li>Recouper chaque information avec deux sources.</li><li>Transmettre les rapports chiffrés à la Direction.</li><li>Détruire ses notes après lecture.</li></ul>
     <a class="brs-l" href="#/~donnees"><b>${nR}</b><span>dossier${nR>1?"s":""} restreint${nR>1?"s":""} accessible${nR>1?"s":""}<br>dans Données BOS</span>${svg('<path d="M5 12h14M13 6l6 6-6 6"/>')}</a></div></div>`}
  else if(k==="bb"){const mine=LS.get("bos-bb-"+SESSION.id,"");
-  body=head("Ton espace · Clone Force 99","Escouade défectueuse","Chacun sa spécialité, chacun son style. Choisis la tienne et tire ton prochain ordre de mission.","Chacun pour soi")+
+  body=head("Ton espace · Clone Force 99","Bad Batch","Chacun sa spécialité, chacun son style. Choisis la tienne et tire ton prochain ordre de mission.","Chacun pour soi")+
   `<div class="bb-s">${BBSPEC.map(s=>`<button type="button" class="bb-c${mine===s[0]?" on":""}" data-bbspec="${s[0]}">${svg(s[3])}<b>${s[1]}</b><small>${s[2]}</small><i>${mine===s[0]?"Ta spécialité":"Choisir"}</i></button>`).join("")}</div>
    <div class="bb-m"><div><small>Ordre de mission</small><p id="bbout">Appuie sur le bouton pour recevoir ta mission.</p></div><button type="button" class="b p" data-bbgen>Tirer une mission</button></div>`}
  else if(k==="amiraute"){const nR=DATA.filter(d=>d.restricted).length;
