@@ -1026,6 +1026,24 @@ a.dl-i:hover b{color:var(--ut)}
 .b.dsc{display:inline-flex;align-items:center;gap:8px;background:#5865f2;border-color:#5865f2;color:#fff}
 .b.dsc:hover{background:#4752c4;border-color:#4752c4;color:#fff}
 .b.dsc .dico{width:18px;height:18px;flex:none}
+/* Edition des pages */
+.page-edit-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:16px 0;padding:14px 16px;border:1px solid var(--ln);border-radius:8px;background:var(--pn)}
+.page-edit-actions p{margin:0;color:var(--mu);font-size:13px}
+.page-edit-actions .b{height:42px}
+.bar .page-edit-btn span{display:inline}
+.page-editor{margin-top:16px;padding:20px;border:1px solid var(--ln);border-radius:8px;background:var(--pn)}
+.page-editor h1{margin:0 0 8px;font-size:23px}
+.page-editor .intro{color:var(--mu);margin:0 0 16px}
+.page-editor .pe-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
+.page-editor .pe-tools .b[aria-pressed="true"]{border-color:var(--ac)}
+.page-editor #ta{margin:0;min-height:56vh;line-height:1.75;font-family:Inter,system-ui,sans-serif;font-size:15px}
+.page-editor #pe-preview{margin:0;min-height:220px}
+.page-editor [hidden]{display:none!important}
+.page-editor .pe-foot{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center;margin-top:16px}
+.page-editor .pe-foot .b{height:42px}
+.page-editor .pe-state{margin-right:auto;color:var(--mu);font-size:13px}
+.page-editor button:disabled,.bar button:disabled{opacity:.55;cursor:wait}
+@media(max-width:760px){.page-editor{padding:14px}.page-edit-actions .b{width:100%;justify-content:center}.page-editor .pe-foot .pe-state{width:100%}}
 </style>
 </head>
 <body>
@@ -1181,7 +1199,7 @@ $("tbtn").onclick=e=>{e.stopPropagation();const m=$("tmenu"),o=!m.classList.cont
 document.addEventListener("click",e=>{if(!e.target.closest(".dd,.tm,.sr,#burger,#nav"))closeAll()});
 
 /* ---------- Views ---------- */
-let cur=HOME,edit=false,del=false;
+let cur=HOME,edit=false,del=false,pageSaving=false;
 function banner(p){const k=HK(p),u=U[k],ph=u.photo,folder=p.includes("/")?p.split("/")[0]:"B.O.S";
  return`<div class="bn${ph?"":" nb2"}${u.tall?" tl":""}" style="--u:${u.c}">${ph?`<img class="bg" src="${IMG[ph]}" alt="">`:""}${u.tall?`<img class="pt" src="${IMG[ph]}" alt="">`:""}<img class="lg" src="${IMG[u.logo]}" alt="Logo ${esc(u.n)}"><div class="tx"><div class="k">${esc(folder)}</div><h2 class="t">${esc(nm(p))}</h2><div class="s">${esc(u.n)}</div></div></div>`}
 function tabs(p){if(!p.includes("/"))return"";const f=p.split("/")[0],sib=Object.keys(store).filter(x=>x.startsWith(f+"/"));if(sib.length<2)return"";
@@ -1234,7 +1252,7 @@ function home(){const src=store[HOME]||"",m=/^# (.*)$/m.exec(src),title=m?m[1]:"
   h+=`<div class="cat fade"><h3><span>${svg(ICO[g.folder]||ICO["B.O.S"])}</span>${esc(g.folder)}</h3>${g.items.map(p=>`<a href="${href(p)}" style="--u:${U[HK(p)].c}">${esc(p.slice(g.folder.length+1))}</a>`).join("")}</div>`}
  if(loose.length)h+=`<div class="cat fade"><h3><span>${svg(ICO["B.O.S"])}</span>Autres pages</h3>${loose.map(p=>`<a href="${href(p)}">${esc(nm(p))}</a>`).join("")}</div>`;
  h+="</div>";
- h+=`<div class="bar" style="margin-top:18px;justify-content:flex-end"><button class="b" id="ed">${svg('<path d="M4 20h4L19 9l-4-4L4 16z"/>')}<span>Modifier le texte d'accueil</span></button></div>`;
+  if(CAN)h+=pageEditActions("Modifier le texte d’accueil");
  return h}
 function gate(){const arrow=svg('<path d="M5 12h14M13 6l6 6-6 6"/>');
  return`<section class="hx fade" id="hx"><span class="grid"></span><span class="scan"></span><span class="spot"></span><span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span>
@@ -1247,9 +1265,21 @@ function gate(){const arrow=svg('<path d="M5 12h14M13 6l6 6-6 6"/>');
   </div>
   <div class="hx-r" aria-hidden="true"><div class="orb"><span class="ring r1"></span><span class="ring r2"><i></i></span><span class="ring r3"><i></i></span><img class="cw" src="${IMG.cw}" alt=""><img class="mini" src="${IMG.bos}" alt=""></div></div>
  </section>`}
-function editor(){return`<div class="bar">${crumb(cur)}<button class="b" id="ca">Annuler</button><button class="b p" id="sv">Enregistrer</button></div>
- <textarea id="ta" aria-label="Contenu de la page" spellcheck="true">${esc(store[cur])}</textarea>
- <div class="help">Syntaxe : <code># Titre</code> <code>## Section</code> <code>### Carte</code> <code>- liste</code> <code>1. règle numérotée</code> <code>**gras**</code> <code>&gt; encadré</code> <code>@tags A, B</code> <code>@link URL | texte</code> <code>@embed URL | lien | nom</code> <code>@img URL | légende</code> · <b>Ctrl+S</b> pour enregistrer</div>`}
+function pageEditButton(label="Modifier le contenu"){return `<button type="button" class="b p page-edit-btn" data-page-edit>${svg('<path d="M4 20h4L19 9l-4-4L4 16z"/>')}<span>${esc(label)}</span></button>`}
+function pageEditActions(label="Modifier le contenu"){return CAN?`<div class="page-edit-actions edonly"><p>Modifie, ajoute ou supprime le texte et les règles de cette page.</p>${pageEditButton(label)}</div>`:""}
+function editor(){return `<div class="bar">${crumb(cur)}<button type="button" class="b" data-page-cancel>Annuler</button><button type="button" class="b p" data-page-save>Enregistrer</button></div>
+ <section class="page-editor" style="--u:${U[HK(cur)].c}"><h1>Modifier : ${esc(nm(cur))}</h1><p class="intro">Le contenu actuel est déjà chargé. Tu peux modifier ou supprimer les règles existantes, en ajouter, ou remplacer tout le texte.</p>
+ <div class="pe-tools"><button type="button" class="b" id="pe-text" aria-pressed="true">Éditer le texte</button><button type="button" class="b" id="pe-show" aria-pressed="false">Aperçu</button></div>
+ <textarea id="ta" aria-label="Contenu complet de la page" spellcheck="true"></textarea><article class="doc" id="pe-preview" hidden></article>
+ <div class="help" id="pe-help">Mise en forme : <code># Titre</code> <code>## Section</code> <code>### Carte</code> <code>- liste</code> <code>1. règle numérotée</code> <code>**gras**</code> <code>&gt; encadré</code> <code>@tags A, B</code> <code>@link URL | texte</code> <code>@embed URL | lien | nom</code> <code>@img URL | légende</code> · <b>Ctrl+S</b> pour enregistrer.</div>
+ <div class="pe-foot"><span class="pe-state" id="pe-state" aria-live="polite">Aucune modification</span><button type="button" class="b" data-page-cancel>Annuler</button><button type="button" class="b p" data-page-save>Enregistrer les modifications</button></div></section>`}
+function pageDirty(){const ta=$("ta");return !!(edit&&ta&&ta.value!==(store[cur]||"").replace(/\r\n?/g,"\n"))}
+function confirmDiscard(){return !pageSaving&&(!pageDirty()||window.confirm("Abandonner les modifications non enregistrées ?"))}
+function cancelPageEdit(){if(!confirmDiscard())return;edit=false;view()}
+function showPagePreview(on){const ta=$("ta"),p=$("pe-preview");if(!ta||!p)return;if(on)p.innerHTML=md(ta.value)||'<p>Aucun contenu.</p>';ta.hidden=on;p.hidden=!on;$("pe-help").hidden=on;$("pe-text").setAttribute("aria-pressed",String(!on));$("pe-show").setAttribute("aria-pressed",String(on));if(!on)ta.focus()}
+function updatePageEditor(){const st=$("pe-state");if(st)st.textContent=pageSaving?"Enregistrement…":pageDirty()?"Modifications non enregistrées":"Aucune modification";$("view").querySelectorAll("[data-page-save],[data-page-cancel]").forEach(b=>b.disabled=pageSaving);const ta=$("ta");if(ta)ta.readOnly=pageSaving}
+$("view").addEventListener("input",e=>{if(e.target.id==="ta")updatePageEditor()});
+window.addEventListener("beforeunload",e=>{if(pageDirty()){e.preventDefault();e.returnValue=""}});
 function view(){const v=$("view");
  if(!SESSION){v.innerHTML=gate();fx();return}
  if(!LOADED){v.innerHTML='<div class="doc"><p>Chargement des archives…</p></div>';return}
@@ -1258,25 +1288,33 @@ function view(){const v=$("view");
  if(cur==="~fichiers"){v.innerHTML=`<div class="bar"><div class="crumb"><a href="#/">Accueil</a><i>/</i><b>Fichiers déposés</b></div></div><div class="fade"><div class="bn nb2" style="--u:#e3212b"><img class="lg" src="${IMG.bos}" alt=""><div class="tx"><div class="k">Pièces jointes</div><h2 class="t">Fichiers déposés</h2><div class="s">Tous les fichiers déposés sur le site, classés par page.</div></div></div><section class="files" id="allfiles"></section></div>`;renderAll();return}
  if(cur==="~donnees"||cur.startsWith("~donnees/")){v.innerHTML=dataView();return}
  if(!(cur in store)){v.innerHTML='<div class="doc"><h1>Page introuvable</h1><p>Cette page n\'existe pas ou a été supprimée.</p><p><a class="b" href="#/">Retour à l\'accueil</a></p></div>';return}
- if(edit){v.innerHTML=editor();$("ta").focus();return}
- if(cur===HOME){v.innerHTML=home();fx();fillDir();return}
+  if(edit&&CAN){v.innerHTML=editor();$("ta").value=store[cur]||"";updatePageEditor();$("ta").focus();return}
+  if(edit)edit=false;
+ if(cur===HOME){v.innerHTML=pageEditActions("Modifier le texte d’accueil")+home();fx();fillDir();return}
  const u=U[HK(cur)];
- v.innerHTML=`<div class="bar">${crumb(cur)}<button class="b" id="ed">${svg('<path d="M4 20h4L19 9l-4-4L4 16z"/>')}<span>Modifier</span></button><button class="b d${del?" arm":""}" id="rm">${svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>')}<span>${del?"Confirmer la suppression":"Supprimer"}</span></button></div>`+
-  `<div class="fade">${banner(cur)}${tabs(cur)}<article class="doc" style="--u:${u.c}">${md(store[cur])}</article><section class="files" id="files" style="--u:${u.c}"></section></div>`;renderFiles(cur);
+  v.innerHTML=`<div class="bar">${crumb(cur)}${CAN?pageEditButton()+`<button type="button" class="b d${del?" arm":""}" id="rm" title="Supprimer la page">${svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>')}<span>${del?"Confirmer la suppression":"Supprimer la page"}</span></button>`:""}</div>`+
+  `<div class="fade">${banner(cur)}${tabs(cur)}<article class="doc" style="--u:${u.c}">${md(store[cur])}</article>${pageEditActions()}<section class="files" id="files" style="--u:${u.c}"></section></div>`;renderFiles(cur);
  const f=v.querySelector("[data-flt]");if(f){const tags=[...new Set([...v.querySelectorAll(".card .chip")].map(c=>c.dataset.tag))];
   f.innerHTML=`<button class="chip" aria-pressed="true" data-all>Toutes</button>`+tags.map(t=>`<button class="chip" aria-pressed="false" data-t="${esc(t)}" style="--c:${TAGC(t)}"><i></i>${esc(t)}</button>`).join("")}}
 $("view").addEventListener("click",e=>{const sc=e.target.closest("[data-scroll]");if(sc){e.preventDefault();document.getElementById(sc.dataset.scroll).scrollIntoView({behavior:"smooth"});return}
  const b=e.target.closest("button");if(!b)return;if(b.id=="bigq"){$("q").focus();return}
  if(b.closest("[data-flt]")){const f=b.closest("[data-flt]"),t=b.dataset.t;f.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));
   $("view").querySelectorAll(".card").forEach(c=>c.classList.toggle("hide",!!t&&![...c.querySelectorAll(".chip")].some(x=>x.dataset.tag===t)));return}
- if(b.id=="ed"){edit=true;view()}else if(b.id=="ca"){edit=false;view()}
- else if(b.id=="sv")saveEdit();
- else if(b.id=="rm"){if(!del){del=true;view();setTimeout(()=>{if(del){del=false;view()}},4000)}else deletePage(cur)}});
+ if(b.hasAttribute("data-page-edit")){if(!CAN||pageSaving||!(cur in store))return;edit=true;view();window.scrollTo({top:0,behavior:"auto"})}
+ else if(b.hasAttribute("data-page-cancel"))cancelPageEdit();
+ else if(b.hasAttribute("data-page-save"))saveEdit();
+ else if(b.id=="pe-show")showPagePreview(true);
+ else if(b.id=="pe-text")showPagePreview(false);
+ else if(b.id=="rm"&&CAN){if(!del){del=true;view();setTimeout(()=>{if(del){del=false;view()}},4000)}else deletePage(cur)}});
 function fx(){const els=[];
  if("IntersectionObserver"in window&&!matchMedia("(prefers-reduced-motion:reduce)").matches){const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add("in");io.unobserve(x.target)}}),{rootMargin:"0px 0px -40px 0px"});
   els.forEach((el,i)=>{el.classList.add("rv");el.style.transitionDelay=(i%5)*60+"ms";io.observe(el)})}
  const hx=$("hx");if(hx)hx.addEventListener("pointermove",e=>{const r=hx.getBoundingClientRect();hx.style.setProperty("--mx",(e.clientX-r.left)+"px");hx.style.setProperty("--my",(e.clientY-r.top)+"px")})}
-async function saveEdit(){const v=$("ta").value;if(v===store[cur]){edit=false;view();return}if(await savePage(cur,v)){edit=false;nav();view()}}
+async function saveEdit(){const ta=$("ta");if(!CAN||!edit||!ta||pageSaving)return;const path=cur,v=ta.value;if(!pageDirty()){edit=false;view();return}
+ if(!v.trim()&&!window.confirm("Enregistrer cette page sans contenu ?"))return;
+ pageSaving=true;updatePageEditor();let ok=false;
+ try{ok=await savePage(path,v)}finally{pageSaving=false;updatePageEditor()}
+ if(ok&&cur===path&&edit){edit=false;nav();view();window.scrollTo({top:0,behavior:"auto"})}}
 
 /* ---------- Fichiers déposés (stockage Supabase) ---------- */
 const fsize=n=>n<1024?n+" o":n<1048576?(n/1024).toFixed(0)+" Ko":(n/1048576).toFixed(1).replace(".",",")+" Mo";
@@ -1627,7 +1665,7 @@ function applyMode(){const r=SESSION&&SESSION.role;IS_ADMIN=lvl(r)>=2;OWNER=r===
  $("wa").textContent=SESSION?ini(SESSION.display):"";$("wa").hidden=!SESSION;w.classList.toggle("on",!!SESSION);w.style.setProperty("--uc",unitOf(SESSION).c);
  w.title=SESSION?"Connecté : "+SESSION.display+" ("+ROLES[SESSION.role]+")":"Se connecter avec ton compte";
  if(!edit){nav();view()}}
-$("adm").onclick=()=>{PREVIEW=!PREVIEW;try{sessionStorage.setItem("bos-preview",PREVIEW?"1":"0")}catch(e){}edit=false;applyMode();toast(PREVIEW?"Tu vois le site comme un visiteur":"Mode admin activé")};
+$("adm").onclick=()=>{if(edit&&!confirmDiscard())return;PREVIEW=!PREVIEW;try{sessionStorage.setItem("bos-preview",PREVIEW?"1":"0")}catch(e){}edit=false;applyMode();toast(PREVIEW?"Tu vois le site comme un visiteur":"Mode admin activé")};
 const ini=n=>(n||"?").trim().split(/\s+/).map(w=>w[0]).slice(0,2).join("").toUpperCase();
 function openModal(html){$("lgbox").classList.remove("wide");$("lgbox").innerHTML=html;$("lgm").classList.add("on");const f=$("lgbox").querySelector("input");if(f)setTimeout(()=>f.focus(),30)}
 function closeModal(){if($("lgm").dataset.lock)return;$("lgm").classList.remove("on")}
@@ -1739,7 +1777,8 @@ async function deletePage(p){if(await call("bos_delete_page",{p_path:p},"Page su
 
 /* ---------- Router ---------- */
 function route(){const h=decodeURIComponent(location.hash.replace(/^#\/?/,""));const p=h?(h.split("/").join("/")):HOME;
- cur=p;edit=PENDING_EDIT===p;if(edit)PENDING_EDIT=null;del=false;closeAll();nav();view();window.scrollTo({top:0,behavior:"instant"in window?"instant":"auto"});
+ if(p!==cur&&edit&&!confirmDiscard()){history.replaceState(null,"",href(cur===HOME?"":cur));return}
+ cur=p;edit=CAN&&PENDING_EDIT===p;if(edit)PENDING_EDIT=null;del=false;closeAll();nav();view();window.scrollTo({top:0,behavior:"instant"in window?"instant":"auto"});
  document.title=(cur===HOME?"":(cur==="~fichiers"?"Fichiers déposés":cur==="~equipe"?"Équipe et accès":cur==="~logs"?"Journal d'activité":cur.startsWith("~donnees")?"Données BOS":nm(cur))+" · ")+"Site B.O.S"}
 addEventListener("hashchange",route);
 
@@ -1764,7 +1803,7 @@ function go(p){$("q").value="";$("res").classList.remove("open");$("q").blur();l
 /* ---------- Démarrage ---------- */
 document.addEventListener("keydown",e=>{
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=="s"&&edit){e.preventDefault();saveEdit();return}
- if(e.key=="Escape"){$("lb").classList.remove("on");closeModal();closeAll();if(edit){edit=false;view()}return}
+ if(e.key=="Escape"){$("lb").classList.remove("on");closeModal();closeAll();if(edit)cancelPageEdit();return}
  if((e.key=="/"||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=="k"))&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();$("q").focus()}});
 $("blogo").src=IMG.cw;
 function notice(t){const n=$("notice");n.textContent=t||"";n.hidden=!t}
